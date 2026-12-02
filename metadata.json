@@ -1,0 +1,6 @@
+{
+  "name": "NetCom",
+  "description": "NetCom is a fast, futuristic Chromium-based Windows browser featuring CyberCyan transparent sharp-corner aesthetics, five switchable themes, built-in AdBlocker, VPN privacy controls, bookmarks, custom home page, and Windows .exe Electron build kit export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
