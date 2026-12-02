@@ -133,7 +133,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div className="flex items-center justify-between text-xs font-semibold mb-2">
                 <span className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
-                  <span>Transparent Window Opacity</span>
+                  <span>Glass Panel Opacity</span>
                 </span>
                 <span className="font-mono tabular-nums">{Math.round(settings.windowOpacity * 100)}%</span>
               </div>
@@ -147,15 +147,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 className="w-full accent-cyan-400 cursor-pointer"
               />
               <p className="text-xs opacity-65 mt-1">
-                Controls acrylic frosted transparency for CyberCyan, Frutiger Aero, and Minimalist themes.
+                Adjusts themed glass panels; native backdrop support depends on Windows.
               </p>
             </div>
 
             <div className="space-y-3">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <div className="text-sm font-medium">Floating Translucent Desktop Window</div>
-                  <div className="text-xs opacity-65">Displays the Windows backdrop behind transparent glass edges.</div>
+                  <div className="text-sm font-medium">Theme Background Artwork</div>
+                  <div className="text-xs opacity-65">Shows original theme artwork behind the glass panels.</div>
                 </div>
                 <input
                   type="checkbox"
@@ -245,51 +245,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </section>
 
-        {/* High-Speed Performance Settings */}
         <section className={`${cardClass} p-5`}>
-          <h2 className="font-display text-base font-semibold flex items-center gap-2 mb-3">
-            <Cpu className="w-4 h-4 opacity-75" />
-            <span>Performance Optimization (Desktop &amp; Mobile)</span>
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
-            {(
-              [
-                { id: 'high-speed', label: 'High-Speed Mode', sub: 'GPU rasterization, QUIC/HTTP3, zero-copy tiles' },
-                { id: 'balanced', label: 'Balanced', sub: 'Adaptive tab throttling for everyday laptops' },
-                { id: 'low-memory', label: 'Low-Memory Mobile', sub: 'Aggressive background tab suspension' },
-              ] as const
-            ).map((mode) => {
-              const active = settings.performanceMode === mode.id;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => onUpdate({ ...settings, performanceMode: mode.id })}
-                  className={`p-3 text-left border cursor-pointer ${
-                    isCyber
-                      ? active
-                        ? 'bg-cyan-400/15 border-cyan-400 text-white rounded-none'
-                        : 'bg-zinc-950/60 border-zinc-800 hover:border-zinc-600 text-zinc-300 rounded-none'
-                      : isClassic
-                      ? active
-                        ? 'bg-[#000080] text-white border-[#000080]'
-                        : 'nc-classic-outset text-black'
-                      : active
-                      ? 'bg-zinc-900 text-white border-zinc-900 rounded-md'
-                      : 'border-zinc-200 hover:border-zinc-400 rounded-md'
-                  }`}
-                >
-                  <div className="text-xs font-semibold">{mode.label}</div>
-                  <div className="text-[11px] opacity-70 mt-1">{mode.sub}</div>
-                </button>
-              );
-            })}
-          </div>
-
           <label className="flex items-center justify-between gap-4 pt-3 border-t border-current/15 cursor-pointer">
             <div>
               <div className="text-sm font-medium">Chromium GPU Hardware Acceleration</div>
-              <div className="text-xs opacity-65">Enables zero-copy GPU compositing in Windows .exe builds.</div>
+              <div className="text-xs opacity-65">Applies after restarting NetCom.</div>
             </div>
             <input
               type="checkbox"
