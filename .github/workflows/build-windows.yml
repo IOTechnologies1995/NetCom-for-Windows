@@ -30,12 +30,20 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path 'desktop-build/node_modules/electron/dist/electron.exe').Path)
-          $stream = [System.IO.File]::Create((Join-Path $PWD 'desktop-build/icon.ico'))
-          try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose() }
+          $bitmap = [System.Drawing.Bitmap]::new(256,256)
+          $g = [System.Drawing.Graphics]::FromImage($bitmap)
+          $g.Clear([System.Drawing.Color]::FromArgb(8,15,24))
+          $pen = [System.Drawing.Pen]::new([System.Drawing.Color]::Cyan,12)
+          $g.DrawEllipse($pen,30,30,196,196)
+          $g.DrawEllipse($pen,85,30,86,196)
+          $g.DrawLine($pen,30,128,226,128)
+          $bitmap.Save((Join-Path $PWD 'desktop-build/icon.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+          $pen.Dispose()
+          $g.Dispose()
+          $bitmap.Dispose()
       - name: Package x64 installers
         working-directory: desktop-build
-        run: npx electron-builder --win ${{ matrix.target }} --x64 --publish never -c.win.icon=icon.ico
+        run: npx electron-builder --win ${{ matrix.target }} --x64 --publish never -c.win.icon=icon.png
       - uses: actions/upload-artifact@v4
         with:
           name: NetCom-Windows-x64-${{ matrix.target }}
