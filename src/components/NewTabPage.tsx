@@ -17,7 +17,7 @@ interface NewTabPageProps {
   settings: BrowserSettings;
   bookmarks: BookmarkItem[];
   adblock: AdBlockConfig;
-  vpn: VpnConfig;
+
   onNavigate: (urlOrQuery: string) => void;
   onSelectTheme: (theme: ThemeId) => void;
 }
@@ -26,7 +26,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
   settings,
   bookmarks,
   adblock,
-  vpn,
+
   onNavigate,
   onSelectTheme,
 }) => {
@@ -37,8 +37,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
   const isModern = theme === 'modern';
   const isClassic = theme === 'classic';
   const isMinimal = theme === 'minimalist';
-
-  const activeRegion = VPN_REGIONS.find((r) => r.id === vpn.regionId) ?? VPN_REGIONS[0];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +92,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
                   isCyber ? 'text-zinc-400' : isAero ? 'text-sky-900/80' : 'text-neutral-500'
                 }`}
               >
-                Chromium-based Windows &amp; mobile browser
+                Chromium-based Windows browser
               </p>
             </div>
           </div>
@@ -157,13 +155,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
               </strong>
             </span>
             <span aria-hidden="true">·</span>
-            <span>
-              VPN Shield:{' '}
-              <strong className={isCyber ? 'text-white' : ''}>
-                {vpn.enabled ? `Protected (${activeRegion.city})` : 'Direct'}
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
+
             <span>
               Home Page: <strong className="font-mono">{settings.homePage}</strong>
             </span>
@@ -213,11 +205,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
                       : 'bg-zinc-100 text-zinc-700 rounded-md'
                   }`}
                 >
-                  {bm.url === 'netcom://export-exe' ? (
-                    <Download className="w-4 h-4" />
-                  ) : (
-                    <Globe className="w-4 h-4" />
-                  )}
+                  <Globe className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">{bm.title}</div>
@@ -308,53 +296,13 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({
               <span>Built-in AdBlocker</span>
             </div>
             <p className="text-xs opacity-70 leading-relaxed">
-              Manage EasyList ad, tracker, and crypto-miner filters plus site allowlists.
+              Manage network ad, tracker, and crypto-miner filters plus site allowlists.
             </p>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('netcom://vpn')}
-            className={`p-4 text-left transition-all cursor-pointer ${
-              isCyber
-                ? 'bg-black/65 border border-zinc-800 hover:border-cyan-400/60 rounded-none'
-                : isAero
-                ? 'bg-white/75 border border-white hover:bg-white/95 rounded-xl'
-                : isClassic
-                ? 'nc-classic-outset text-black'
-                : 'bg-zinc-50 border border-zinc-200 hover:border-zinc-400 rounded-lg'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-sm font-semibold mb-1">
-              <Shield className={`w-4 h-4 ${isCyber ? 'text-cyan-400' : 'text-sky-600'}`} />
-              <span>VPN &amp; Privacy Relay</span>
-            </div>
-            <p className="text-xs opacity-70 leading-relaxed">
-              Configure privacy relay, custom SOCKS5/HTTPS proxy, or WireGuard .conf files.
-            </p>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('netcom://export-exe')}
-            className={`p-4 text-left transition-all cursor-pointer ${
-              isCyber
-                ? 'bg-cyan-400/10 border border-cyan-400/50 hover:bg-cyan-400/20 rounded-none'
-                : isAero
-                ? 'bg-sky-50/90 border border-sky-300 hover:bg-white rounded-xl'
-                : isClassic
-                ? 'nc-classic-outset text-black'
-                : 'bg-zinc-900 text-white hover:bg-zinc-800 rounded-lg'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-sm font-semibold mb-1">
-              <Download className={`w-4 h-4 ${isCyber ? 'text-cyan-400' : ''}`} />
-              <span>Windows .EXE Kit</span>
-            </div>
-            <p className="text-xs opacity-75 leading-relaxed">
-              Export NetCom as a real Chromium Electron project with 1-click Windows .exe build.
-            </p>
-          </button>
+
+
         </section>
 
         {/* Quiet minimal footer shortcuts */}
