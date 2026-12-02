@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 const dir = 'desktop-build';
 await fs.mkdir(dir, {recursive:true});
 await fs.cp('dist', dir + '/dist', {recursive:true});
-let source = await fs.readFile('server.ts','utf8');
+let source = (await fs.readFile('server.ts','utf8')).replace(/\r\n/g, '\n');
 function replace(before, after) {
   if (!source.includes(before)) throw new Error('Server packaging contract changed: ' + before);
   source = source.replace(before, after);
