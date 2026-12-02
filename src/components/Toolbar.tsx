@@ -24,7 +24,7 @@ interface ToolbarProps {
   activeTab: BrowserTab;
   isBookmarked: boolean;
   adblock: AdBlockConfig;
-  vpn: VpnConfig;
+
   addressInputRef: React.RefObject<HTMLInputElement | null>;
   onNavigate: (input: string) => void;
   onBack: () => void;
@@ -33,7 +33,7 @@ interface ToolbarProps {
   onGoHome: () => void;
   onToggleBookmark: () => void;
   onToggleAdBlockQuick: () => void;
-  onToggleVpnQuick: () => void;
+
   onSelectTheme: (theme: ThemeId) => void;
   onOpenInternal: (url: string) => void;
 }
@@ -43,7 +43,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   activeTab,
   isBookmarked,
   adblock,
-  vpn,
+
   addressInputRef,
   onNavigate,
   onBack,
@@ -52,7 +52,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onGoHome,
   onToggleBookmark,
   onToggleAdBlockQuick,
-  onToggleVpnQuick,
+
   onSelectTheme,
   onOpenInternal,
 }) => {
@@ -200,23 +200,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               : 'bg-zinc-100/80 border border-zinc-200 focus-within:bg-white focus-within:border-zinc-400 rounded-md'
           }`}
         >
-          <span className="shrink-0 flex items-center" title={vpn.enabled ? 'Encrypted VPN Privacy Relay Active' : 'Standard HTTPS'}>
-            {activeTab.url.startsWith('netcom://') ? (
-              <Search className={`w-3.5 h-3.5 ${isCyber ? 'text-cyan-400' : 'text-neutral-500'}`} />
-            ) : (
-              <Lock
-                className={`w-3.5 h-3.5 ${
-                  vpn.enabled
-                    ? isCyber
-                      ? 'text-cyan-400'
-                      : 'text-emerald-600'
-                    : isCyber
-                    ? 'text-zinc-400'
-                    : 'text-neutral-500'
-                }`}
-              />
-            )}
-          </span>
+          <Search className="w-3.5 h-3.5 shrink-0" />
           <input
             ref={addressInputRef}
             type="text"
@@ -278,39 +262,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           {adblock.enabled ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldOff className="w-3.5 h-3.5" />}
           <span className="font-mono tabular-nums text-[11px]">{activeTab.blockedOnPage}</span>
-        </button>
-
-        {/* Built-in VPN Integration Button */}
-        <button
-          type="button"
-          onClick={() => onOpenInternal('netcom://vpn')}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            onToggleVpnQuick();
-          }}
-          title="NetCom VPN Privacy Shield (Click to configure, right-click to toggle)"
-          className={`h-8 px-2 flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-            isClassic
-              ? 'nc-classic-outset text-black'
-              : isCyber
-              ? vpn.enabled
-                ? 'bg-white text-black border border-white hover:bg-cyan-300 hover:border-cyan-300 rounded-none font-semibold'
-                : 'bg-zinc-900 border border-zinc-700 text-zinc-400 hover:text-white rounded-none'
-              : isAero
-              ? vpn.enabled
-                ? 'bg-emerald-500/85 text-white border border-white/70 rounded-full shadow-sm hover:bg-emerald-500'
-                : 'nc-aero-btn rounded-full text-sky-950'
-              : isModern
-              ? vpn.enabled
-                ? 'bg-emerald-600 text-white hover:bg-emerald-700 rounded-full'
-                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 rounded-full'
-              : vpn.enabled
-              ? 'bg-zinc-900 text-white hover:bg-zinc-800 rounded-md'
-              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 rounded-md'
-          }`}
-        >
-          <Shield className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">{vpn.enabled ? 'VPN On' : 'VPN Off'}</span>
         </button>
 
         {/* Theme Quick Picker */}
@@ -391,27 +342,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           className={`hidden lg:flex ${navBtnClass(false)}`}
         >
           <Bookmark className="w-4 h-4" />
-        </button>
-
-        {/* Windows .EXE Builder Shortcut (Desktop) */}
-        <button
-          type="button"
-          onClick={() => onOpenInternal('netcom://export-exe')}
-          title="Export NetCom Windows .EXE Build Kit"
-          className={`hidden xl:flex h-8 px-2.5 items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-            isClassic
-              ? 'nc-classic-outset text-black'
-              : isCyber
-              ? 'bg-zinc-900/90 border border-zinc-700 hover:border-cyan-400 text-zinc-200 hover:text-cyan-300 rounded-none'
-              : isAero
-              ? 'nc-aero-btn rounded-full text-sky-950'
-              : isModern
-              ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-full'
-              : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-md'
-          }`}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>.EXE</span>
         </button>
 
         {/* Settings Button */}
