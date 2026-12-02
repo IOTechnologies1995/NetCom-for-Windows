@@ -53,9 +53,7 @@ export const BookmarksBar: React.FC<BookmarksBarProps> = ({
                 : 'hover:bg-black/5 rounded-md'
             }`}
           >
-            {bm.url === 'netcom://export-exe' ? (
-              <Download className={`w-3 h-3 shrink-0 ${isCyber ? 'text-cyan-400' : ''}`} />
-            ) : bm.url.startsWith('netcom://') ? (
+            {bm.url.startsWith('netcom://') ? (
               <Shield className={`w-3 h-3 shrink-0 ${isCyber ? 'text-cyan-400' : ''}`} />
             ) : (
               <Globe className="w-3 h-3 shrink-0 opacity-70" />
