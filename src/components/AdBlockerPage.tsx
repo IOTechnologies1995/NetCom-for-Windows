@@ -80,11 +80,6 @@ export const AdBlockerPage: React.FC<AdBlockerPageProps> = ({
       title: 'Browser Crypto Miners',
       desc: 'Prevents unauthorized background WebAssembly and JavaScript cryptocurrency mining scripts.',
     },
-    {
-      key: 'cosmeticFiltering',
-      title: 'Cosmetic Ad-Slot Collapsing',
-      desc: 'Hides leftover empty ad placeholders and sponsored containers cleanly inside rendered pages.',
-    },
   ];
 
   return (
@@ -112,7 +107,7 @@ export const AdBlockerPage: React.FC<AdBlockerPageProps> = ({
               <span>NetCom AdBlocker</span>
             </h1>
             <p className="text-sm opacity-70 mt-1">
-              Built-in network and cosmetic filtering active across web pages and exported to Chromium .exe builds.
+              Domain-based network filtering across Chromium web pages.
             </p>
           </div>
 
@@ -146,7 +141,7 @@ export const AdBlockerPage: React.FC<AdBlockerPageProps> = ({
           <div className={`${cardClass} p-4`}>
             <div className="text-xs opacity-65">Active Filter Modules</div>
             <div className="font-mono tabular-nums text-2xl font-semibold mt-1">
-              {[adblock.blockAds, adblock.blockTrackers, adblock.blockAnnoyances, adblock.blockMiners, adblock.cosmeticFiltering].filter(Boolean).length} / 5
+              {[adblock.blockAds, adblock.blockTrackers, adblock.blockAnnoyances, adblock.blockMiners].filter(Boolean).length} / 4
             </div>
           </div>
           <div className={`${cardClass} p-4`}>
