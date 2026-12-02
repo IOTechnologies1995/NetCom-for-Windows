@@ -1,3 +1,4 @@
+import { NativePage } from './components/NativePage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Globe, Plus, X } from 'lucide-react';
 import { BookmarksBar } from './components/BookmarksBar';
@@ -9,7 +10,7 @@ import {
   DEFAULT_ADBLOCK,
   DEFAULT_BOOKMARKS,
   DEFAULT_SETTINGS,
-  DEFAULT_VPN,
+
   THEMES,
 } from './data/themes';
 import type {
@@ -19,7 +20,7 @@ import type {
   BrowserSettings,
   BrowserTab,
   ThemeId,
-  VpnConfig,
+
 } from './types/browser';
 
 const STORAGE_KEYS = {
@@ -67,13 +68,13 @@ function getInternalTitle(url: string): string {
 function normalizeOmniboxInput(rawInput: string): string {
   const input = rawInput.trim();
   if (!input) return 'netcom://home';
-  if (input.startsWith('netcom://')) return input;
+  if (input.startsWith('netcom://')) return ['netcom://home','netcom://newtab','netcom://settings','netcom://bookmarks','netcom://adblocker'].includes(input) ? input : 'netcom://home';
   if (/^https?:\/\//i.test(input)) return input;
   // Detect domain-like inputs (no spaces and has a dot TLD)
   if (!/\s/.test(input) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(input)) {
     return `https://${input}`;
   }
-  return `netcom://search?q=${encodeURIComponent(input)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(input)}`;
 }
 
 function createInitialTab(homePage: string): BrowserTab {
@@ -96,12 +97,12 @@ export default function App() {
     loadStored(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
   );
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
-    loadStoredArray(STORAGE_KEYS.bookmarks, DEFAULT_BOOKMARKS)
+    loadStoredArray(STORAGE_KEYS.bookmarks, DEFAULT_BOOKMARKS).filter(b => !['netcom://vpn','netcom://export-exe'].includes(b.url))
   );
   const [adblock, setAdblock] = useState<AdBlockConfig>(() =>
     loadStored(STORAGE_KEYS.adblock, DEFAULT_ADBLOCK)
   );
-  const [vpn, setVpn] = useState<VpnConfig>(() => loadStored(STORAGE_KEYS.vpn, DEFAULT_VPN));
+
   const [blockedLog, setBlockedLog] = useState<BlockedLogEntry[]>([]);
 
   const [tabs, setTabs] = useState<BrowserTab[]>(() => [createInitialTab(settings.homePage)]);
@@ -130,138 +131,17 @@ export default function App() {
     } catch {}
   }, [adblock]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.vpn, JSON.stringify(vpn));
-    } catch {}
-  }, [vpn]);
 
+
+  const bridge = (window as any).netcom;
+  useEffect(() => { bridge?.blocking(adblock); }, [adblock]);
+  useEffect(() => { bridge?.appearance(settings); }, [settings]);
+  useEffect(() => { return bridge?.onBlocked((entry: BlockedLogEntry) => { setBlockedLog(p => [entry,...p].slice(0,100)); setAdblock(p => ({...p,totalBlockedLifetime:p.totalBlockedLifetime+1})); }); }, []);
+  useEffect(() => { return bridge?.onNewTab((url: string) => { const tab=createInitialTab(url); setTabs(p=>[...p,tab]); setActiveTabId(tab.id); }); }, []);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
   const themeDef = THEMES[settings.theme];
 
-  // Fetch metadata & ad-block report for live HTTP(S) destinations
-  const fetchPageMetadata = useCallback(
-    async (tabId: string, targetUrl: string) => {
-      if (!/^https?:\/\//i.test(targetUrl)) return;
-      setLastWebUrl(targetUrl);
-
-      setTabs((prev) =>
-        prev.map((t) =>
-          t.id === tabId
-            ? { ...t, isLoading: true, error: null, blockedOnPage: 0 }
-            : t
-        )
-      );
-
-      try {
-        const params = new URLSearchParams();
-        params.set('url', targetUrl);
-        if (!adblock.enabled) params.set('adblock', '0');
-        if (!adblock.blockAds) params.set('ads', '0');
-        if (!adblock.blockTrackers) params.set('trackers', '0');
-        if (!adblock.blockAnnoyances) params.set('annoyances', '0');
-        if (!adblock.blockMiners) params.set('miners', '0');
-        if (!adblock.cosmeticFiltering) params.set('cosmetic', '0');
-        if (vpn.enabled) params.set('vpn', '1');
-        if (adblock.customBlockDomains.length) params.set('customBlock', adblock.customBlockDomains.join(','));
-        if (adblock.allowlistDomains.length) params.set('allowlist', adblock.allowlistDomains.join(','));
-
-        const res = await fetch(`/api/browse?${params.toString()}`);
-        const data = (await res.json()) as {
-          error?: string;
-          finalUrl?: string;
-          title?: string;
-          statusCode?: number;
-          loadTimeMs?: number;
-          blockedCount?: number;
-          blockedItems?: Array<{ category: BlockedLogEntry['category']; target: string }>;
-        };
-
-        if (!res.ok || data.error) {
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.id === tabId
-                ? {
-                    ...t,
-                    isLoading: false,
-                    error: data.error || 'Could not reach website.',
-                    title: 'Connection Error',
-                  }
-                : t
-            )
-          );
-          return;
-        }
-
-        const blockedCount = data.blockedCount ?? 0;
-        const pageHost = (() => {
-          try {
-            return new URL(data.finalUrl || targetUrl).hostname;
-          } catch {
-            return targetUrl;
-          }
-        })();
-
-        setTabs((prev) =>
-          prev.map((t) =>
-            t.id === tabId
-              ? {
-                  ...t,
-                  title: data.title || pageHost,
-                  url: data.finalUrl || targetUrl,
-                  isLoading: false,
-                  blockedOnPage: blockedCount,
-                  loadTimeMs: data.loadTimeMs,
-                  statusCode: data.statusCode,
-                  error: null,
-                }
-              : t
-          )
-        );
-
-        if (blockedCount > 0) {
-          setAdblock((prev) => ({
-            ...prev,
-            totalBlockedLifetime: prev.totalBlockedLifetime + blockedCount,
-          }));
-          if (Array.isArray(data.blockedItems) && data.blockedItems.length > 0) {
-            const now = Date.now();
-            const entries: BlockedLogEntry[] = data.blockedItems.map((item, idx) => ({
-              id: `${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-              category: item.category,
-              target: item.target,
-              pageHost,
-              timestamp: now,
-            }));
-            setBlockedLog((prev) => [...entries, ...prev].slice(0, 100));
-          }
-        }
-      } catch {
-        setTabs((prev) =>
-          prev.map((t) =>
-            t.id === tabId
-              ? {
-                  ...t,
-                  isLoading: false,
-                  error: 'Network error while fetching the requested page.',
-                  title: 'Network Error',
-                }
-              : t
-          )
-        );
-      }
-    },
-    [adblock, vpn.enabled]
-  );
-
-  // If the user's custom home page is an external HTTP URL on first load, fetch its metadata
-  useEffect(() => {
-    if (tabs[0] && /^https?:\/\//i.test(tabs[0].url)) {
-      fetchPageMetadata(tabs[0].id, tabs[0].url);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  const fetchPageMetadata = useCallback((_id: string, url: string) => setLastWebUrl(url), []);
   const navigateTab = useCallback(
     (tabId: string, rawInput: string, pushHistory = true) => {
       const normalized = normalizeOmniboxInput(rawInput);
@@ -450,11 +330,11 @@ export default function App() {
   return (
     <div
       className={`h-screen w-screen overflow-hidden relative flex items-center justify-center ${
-        settings.windowedMode ? 'md:p-3.5 lg:p-5' : 'p-0'
-      } ${isClassic ? 'bg-[#008080]' : isModern ? 'bg-neutral-200' : 'bg-black'}`}
+        'p-0'
+      } ${isClassic ? 'bg-[#008080]' : isModern ? 'bg-neutral-200' : 'bg-transparent'}`}
     >
       {/* Desktop Wallpaper Layer behind transparent browser window */}
-      {themeDef.wallpaper && (
+      {settings.windowedMode && themeDef.wallpaper && (
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <img
             src={themeDef.wallpaper}
@@ -481,13 +361,13 @@ export default function App() {
           isCyber
             ? 'nc-cyber-glass rounded-none border border-cyan-400/45 shadow-[0_0_50px_rgba(0,240,255,0.14)]'
             : isAero
-            ? 'nc-aero-glass md:rounded-2xl border border-white/80'
+            ? 'nc-aero-glass rounded-none border border-white/80'
             : isModern
-            ? 'bg-white md:rounded-xl border border-neutral-300 shadow-2xl'
+            ? 'bg-white rounded-none border border-neutral-300 shadow-2xl'
             : isClassic
             ? 'nc-classic-outset rounded-none shadow-2xl'
             : isMinimal
-            ? 'nc-cyber-glass md:rounded-lg border border-zinc-300/80 shadow-xl'
+            ? 'nc-cyber-glass rounded-none border border-zinc-300/80 shadow-xl'
             : ''
         }`}
       >
@@ -512,7 +392,7 @@ export default function App() {
           activeTab={activeTab}
           isBookmarked={isCurrentBookmarked}
           adblock={adblock}
-          vpn={vpn}
+
           addressInputRef={addressInputRef}
           onNavigate={handleNavigateActive}
           onBack={handleBack}
@@ -523,9 +403,7 @@ export default function App() {
           onToggleAdBlockQuick={() =>
             setAdblock((prev) => ({ ...prev, enabled: !prev.enabled }))
           }
-          onToggleVpnQuick={() =>
-            setVpn((prev) => ({ ...prev, enabled: !prev.enabled }))
-          }
+
           onSelectTheme={(nextTheme: ThemeId) =>
             setSettings((prev) => ({ ...prev, theme: nextTheme }))
           }
@@ -544,12 +422,13 @@ export default function App() {
 
         {/* Active Viewport Content */}
         <div className="flex-1 min-h-0 overflow-hidden relative">
-          <WebViewport
+          {tabs.map(tab => <NativePage key={tab.id} tab={tab} visible={tab.id===activeTab.id && /^https?:/i.test(tab.url)} onUpdate={(patch, navigated) => setTabs(prev => prev.map(t => { if(t.id!==tab.id || !/^https?:/i.test(t.url)) return t; if(navigated && patch.url && patch.url!==t.url) { const history=[...t.history.slice(0,t.historyIndex+1),patch.url]; return {...t,...patch,history,historyIndex:history.length-1}; } return {...t,...patch}; }))}/>)}
+          {activeTab.url.startsWith('netcom://') && <WebViewport
             activeTab={activeTab}
             settings={settings}
             bookmarks={bookmarks}
             adblock={adblock}
-            vpn={vpn}
+
             blockedLog={blockedLog}
             lastWebUrl={lastWebUrl}
             onNavigate={handleNavigateActive}
@@ -561,11 +440,11 @@ export default function App() {
             onResetDefaults={() => {
               setSettings(DEFAULT_SETTINGS);
               setAdblock(DEFAULT_ADBLOCK);
-              setVpn(DEFAULT_VPN);
+
             }}
             onUpdateAdBlock={setAdblock}
             onClearBlockedLog={() => setBlockedLog([])}
-            onUpdateVpn={setVpn}
+
             onAddBookmark={(item) =>
               setBookmarks((prev) => [
                 {
@@ -581,22 +460,8 @@ export default function App() {
             onDeleteBookmark={(id) =>
               setBookmarks((prev) => prev.filter((b) => b.id !== id))
             }
-          />
+          />}
         </div>
-
-        {/* Mobile Bottom Bar */}
-        <MobileBottomBar
-          theme={settings.theme}
-          canGoBack={activeTab.historyIndex > 0}
-          canGoForward={activeTab.historyIndex < activeTab.history.length - 1}
-          tabCount={tabs.length}
-          vpnEnabled={vpn.enabled}
-          onBack={handleBack}
-          onForward={handleForward}
-          onGoHome={handleGoHome}
-          onOpenTabsDrawer={() => setMobileTabsOpen(true)}
-          onOpenVpn={() => handleNavigateActive('netcom://vpn')}
-        />
 
         {/* Mobile Tabs Overview Drawer */}
         {mobileTabsOpen && (
