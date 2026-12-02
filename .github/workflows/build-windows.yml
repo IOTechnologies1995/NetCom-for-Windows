@@ -41,9 +41,13 @@ jobs:
           $pen.Dispose()
           $g.Dispose()
           $bitmap.Dispose()
+          $packagePath = 'desktop-build/package.json'
+          $package = Get-Content $packagePath -Raw | ConvertFrom-Json
+          $package.build.win | Add-Member -NotePropertyName icon -NotePropertyValue 'icon.png' -Force
+          $package | ConvertTo-Json -Depth 30 | Set-Content $packagePath -Encoding utf8
       - name: Package x64 installers
         working-directory: desktop-build
-        run: npx electron-builder --win ${{ matrix.target }} --x64 --publish never -c.win.icon=icon.png
+        run: npx electron-builder --win ${{ matrix.target }} --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: NetCom-Windows-x64-${{ matrix.target }}
