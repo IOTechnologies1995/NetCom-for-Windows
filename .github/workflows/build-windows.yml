@@ -1,0 +1,34 @@
+name: Build Windows installers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install
+      - run: npm run build
+      - name: Stage desktop application
+        run: node scripts/package-windows.mjs
+      - name: Install desktop build tools
+        working-directory: desktop-build
+        run: npm install
+      - name: Package x64 installers
+        working-directory: desktop-build
+        run: npx electron-builder --win nsis msi --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetCom-Windows-x64
+          path: |
+            desktop-build/out/*.exe
+            desktop-build/out/*.msi
+          if-no-files-found: error
