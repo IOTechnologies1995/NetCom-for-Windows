@@ -137,13 +137,6 @@ export const DEFAULT_BOOKMARKS: BookmarkItem[] = [
     folder: 'Privacy & Search',
     createdAt: 1730000004000,
   },
-  {
-    id: 'bm-6',
-    title: 'Windows .exe Builder',
-    url: 'netcom://export-exe',
-    folder: 'Bookmarks Bar',
-    createdAt: 1730000005000,
-  },
 ];
 
 export const DEFAULT_SETTINGS: BrowserSettings = {
