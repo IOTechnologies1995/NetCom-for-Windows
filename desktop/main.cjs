@@ -33,6 +33,8 @@ else {
   win=new BrowserWindow({title:'NetCom Windows',frame:false,backgroundColor:'#101820',backgroundMaterial:'acrylic',width:1440,height:920,minWidth:760,minHeight:500,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),webviewTag:true,sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
   win.removeMenu();
   const trusted=e=>e.sender===win.webContents&&e.senderFrame?.url===shellURL;
+  const guests=new Map();
+  require('./vault.cjs').install({app,ipcMain,win,trusted,guests});
   const downloads=new Map();
   ipcMain.handle('netcom:window',(e,action)=>{if(!trusted(e))return;if(action==='min')win.minimize();if(action==='max')win.isMaximized()?win.unmaximize():win.maximize();if(action==='close')win.close()});
   ipcMain.handle('netcom:downloads',e=>trusted(e)?Array.from(downloads.values()).map(d=>d.info):[]);
@@ -48,6 +50,7 @@ else {
    Object.assign(prefs,{partition,nodeIntegration:false,nodeIntegrationInSubFrames:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false});
   });
   win.webContents.on('did-attach-webview',(_e,guest)=>{
+   guests.set(guest.id,guest);guest.once('destroyed',()=>guests.delete(guest.id));
    guest.on('context-menu',(_e,p)=>{const items=[];if(safeURL(p.linkURL)){items.push({label:'Open link in new tab',click:()=>win.webContents.send('netcom:new-tab',p.linkURL)},{label:'Copy link address',click:()=>clipboard.writeText(p.linkURL)},{label:'Save link as…',click:()=>guest.downloadURL(p.linkURL)})}if(p.mediaType==='image'){if(safeURL(p.srcURL)||p.srcURL.startsWith('data:image/'))items.push({label:'Save image as…',click:()=>guest.downloadURL(p.srcURL)});items.push({label:'Copy image',click:()=>guest.copyImageAt(p.x,p.y)})}if(p.isEditable)items.push({role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'});else if(p.selectionText)items.push({role:'copy'});items.push({type:'separator'},{label:'Back',enabled:guest.navigationHistory.canGoBack(),click:()=>guest.navigationHistory.goBack()},{label:'Forward',enabled:guest.navigationHistory.canGoForward(),click:()=>guest.navigationHistory.goForward()},{label:'Reload',click:()=>guest.reload()});Menu.buildFromTemplate(items).popup({window:win})});
    guest.setWindowOpenHandler(({url})=>{if(safeURL(url))win.webContents.send('netcom:new-tab',url);return {action:'deny'}});
    for(const event of ['will-navigate','will-redirect'])guest.on(event,(e,url)=>{if(!safeURL(url))e.preventDefault()});
