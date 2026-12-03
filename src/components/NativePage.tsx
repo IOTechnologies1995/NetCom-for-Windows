@@ -14,5 +14,5 @@ export function NativePage({tab,visible,onUpdate}:{tab:BrowserTab;visible:boolea
  key.current=tab.lastReloadKey;v.src=tab.url;host.current?.append(v);return}
  if(key.current!==tab.lastReloadKey){key.current=tab.lastReloadKey;try{if(current.current===tab.url)v.reload();else v.loadURL(tab.url).catch(()=>{})}catch{v.src=tab.url}}
  },[tab.url,tab.lastReloadKey]);
- return <div ref={host} style={{position:'absolute',inset:0,display:visible?'flex':'none',background:'white'}}/>;
+ return <div className={visible?'nc-enter':''} ref={host} style={{position:'absolute',inset:0,display:visible?'flex':'none',background:'white'}}/>;
 }
