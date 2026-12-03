@@ -119,7 +119,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
 
   return (
     <div
-      className={`select-none shrink-0 flex items-end justify-between gap-2 px-2 pt-1.5 ${
+      className={`nc-titlebar select-none shrink-0 flex items-end justify-between gap-2 px-2 pt-1.5 ${
         isCyber
           ? 'bg-black/55 border-b border-cyan-400/25 text-zinc-200'
           : isAero
@@ -169,7 +169,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
                 onClick={() => onSelectTab(tab.id)}
                 role="tab"
                 aria-selected={active}
-                className={`group relative flex items-center gap-2 px-3 py-2 text-xs cursor-pointer transition-all duration-150 min-w-[110px] max-w-[210px] shrink-0 ${
+                className={`nc-interactive-tab group relative flex items-center gap-2 px-3 py-2 text-xs cursor-pointer transition-all duration-150 min-w-[110px] max-w-[210px] shrink-0 ${
                   isCyber
                     ? active
                       ? 'bg-zinc-950/90 text-white border-t-2 border-t-cyan-400 border-x border-x-cyan-400/35 rounded-none'
@@ -247,7 +247,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
             <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
-      </div><div className="nc-drag-space"/><WindowControls/>
+      </div><div className="nc-drag-space" title="Drag to move window"/><WindowControls/>
     </div>
   );
 };
