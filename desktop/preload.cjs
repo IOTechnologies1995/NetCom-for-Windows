@@ -1,3 +1,3 @@
 const {contextBridge,ipcRenderer}=require('electron');
 const listen=(channel,fn)=>{const cb=(_e,value)=>fn(value);ipcRenderer.on(channel,cb);return ()=>ipcRenderer.removeListener(channel,cb)};
-contextBridge.exposeInMainWorld('netcom',{blocking:value=>ipcRenderer.send('netcom:blocking',value),appearance:value=>ipcRenderer.send('netcom:appearance',value),onBlocked:fn=>listen('netcom:blocked',fn),onNewTab:fn=>listen('netcom:new-tab',fn)});
+contextBridge.exposeInMainWorld('netcom',{windowAction:action=>ipcRenderer.invoke('netcom:window',action),downloads:()=>ipcRenderer.invoke('netcom:downloads'),downloadAction:(id,action)=>ipcRenderer.invoke('netcom:download-action',id,action),onDownload:fn=>listen('netcom:download',fn),blocking:value=>ipcRenderer.send('netcom:blocking',value),appearance:value=>ipcRenderer.send('netcom:appearance',value),onBlocked:fn=>listen('netcom:blocked',fn),onNewTab:fn=>listen('netcom:new-tab',fn)});
