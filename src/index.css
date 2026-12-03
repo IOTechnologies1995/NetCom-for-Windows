@@ -130,3 +130,5 @@
 
 /* Native Electron hit testing: keep a dedicated full-height drag target. */
 .nc-titlebar{app-region:drag;-webkit-app-region:drag;min-height:44px;align-items:stretch}.nc-titlebar button,.nc-titlebar .nc-interactive-tab,.nc-window-controls,.nc-window-controls *{app-region:no-drag;-webkit-app-region:no-drag}.nc-titlebar .nc-drag-space{display:block;flex:0 0 80px;width:80px;min-height:38px;app-region:drag;-webkit-app-region:drag}.nc-classic-titlebar{app-region:drag;-webkit-app-region:drag}.nc-classic-titlebar button{app-region:no-drag;-webkit-app-region:no-drag}
+
+.nc-content-region,.nc-content-region input,.nc-content-region textarea,.nc-content-region select,.nc-content-region button{app-region:no-drag;-webkit-app-region:no-drag}.nc-content-region input,.nc-content-region textarea{user-select:text;-webkit-user-select:text;pointer-events:auto;cursor:text}
