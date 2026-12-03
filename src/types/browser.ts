@@ -15,6 +15,7 @@ export interface BrowserTab {
   history: string[];
   historyIndex: number;
   isLoading: boolean;
+  audible?: boolean;
   pinned?: boolean;
   blockedOnPage: number;
   loadTimeMs?: number;
@@ -73,6 +74,7 @@ export interface VpnConfig {
 
 export interface BrowserSettings {
   theme: ThemeId;
+  themeColors?: Partial<Record<ThemeId,string[]>>;
   homePage: string;
   windowOpacity: number; // 0.60 to 1.00 for transparent window themes
   windowedMode: boolean; // Shows translucent Windows desktop behind browser frame on desktop
