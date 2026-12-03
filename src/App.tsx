@@ -300,6 +300,7 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if(e.isComposing || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]')))return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
         e.preventDefault();
         addressInputRef.current?.focus();
@@ -431,7 +432,7 @@ export default function App() {
         )}
 
         {/* Active Viewport Content */}
-        <div className="flex-1 min-h-0 overflow-hidden relative">
+        <div className="nc-content-region flex-1 min-h-0 overflow-hidden relative">
           {tabs.map(tab => <NativePage key={tab.id} tab={tab} visible={tab.id===activeTab.id && /^https?:/i.test(tab.url)} onUpdate={(patch, navigated) => setTabs(prev => prev.map(t => { if(t.id!==tab.id || !/^https?:/i.test(t.url)) return t; if(navigated && patch.url && patch.url!==t.url) { const history=[...t.history.slice(0,t.historyIndex+1),patch.url]; return {...t,...patch,history,historyIndex:history.length-1}; } return {...t,...patch}; }))}/>)}
           {activeTab.url==='netcom://passwords'&&<VaultPanel/>}
           {activeTab.url==='netcom://history'&&<section className="nc-manager nc-enter"><h1>Browsing history</h1><input placeholder="Search history" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}/><button onClick={()=>{if(confirm('Clear browsing history?'))setVisits([])}}>Clear history</button>{visits.filter(v=>(v.title+' '+v.url).toLowerCase().includes(historyQuery.toLowerCase())).map(v=><div className="nc-manager-row" key={v.url}><button onClick={()=>handleNavigateActive(v.url)}>{v.title}<small>{v.url}</small></button><span>{new Date(v.time).toLocaleString()}</span><button onClick={()=>setVisits(p=>p.filter(x=>x.url!==v.url))}>Remove</button></div>)}</section>}
