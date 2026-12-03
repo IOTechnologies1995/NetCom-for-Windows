@@ -52,6 +52,7 @@ function loadStoredArray<T>(key: string, fallback: T[]): T[] {
 }
 
 function getInternalTitle(url: string): string {
+  if(url==='netcom://history')return 'History';if(url==='netcom://downloads')return 'Downloads';
   if (url === 'netcom://home' || url === 'netcom://newtab') return 'New Tab';
   if (url === 'netcom://adblocker') return 'AdBlocker Shield';
   if (url === 'netcom://vpn') return 'VPN Privacy Shield';
@@ -68,7 +69,7 @@ function getInternalTitle(url: string): string {
 function normalizeOmniboxInput(rawInput: string): string {
   const input = rawInput.trim();
   if (!input) return 'netcom://home';
-  if (input.startsWith('netcom://')) return ['netcom://home','netcom://newtab','netcom://settings','netcom://bookmarks','netcom://adblocker'].includes(input) ? input : 'netcom://home';
+  if (input.startsWith('netcom://')) return ['netcom://home','netcom://newtab','netcom://settings','netcom://bookmarks','netcom://adblocker','netcom://history','netcom://downloads'].includes(input) ? input : 'netcom://home';
   if (/^https?:\/\//i.test(input)) return input;
   // Detect domain-like inputs (no spaces and has a dot TLD)
   if (!/\s/.test(input) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(input)) {
@@ -138,7 +139,13 @@ export default function App() {
   useEffect(() => { bridge?.appearance(settings); }, [settings]);
   useEffect(() => { return bridge?.onBlocked((entry: BlockedLogEntry) => { setBlockedLog(p => [entry,...p].slice(0,100)); setAdblock(p => ({...p,totalBlockedLifetime:p.totalBlockedLifetime+1})); }); }, []);
   useEffect(() => { return bridge?.onNewTab((url: string) => { const tab=createInitialTab(url); setTabs(p=>[...p,tab]); setActiveTabId(tab.id); }); }, []);
+  const [visits,setVisits]=useState<{url:string;title:string;time:number}[]>(()=>loadStoredArray('netcom_history_v1',[]));
+  const [downloads,setDownloads]=useState<any[]>([]);
+  const [historyQuery,setHistoryQuery]=useState('');
+  useEffect(()=>{localStorage.setItem('netcom_history_v1',JSON.stringify(visits))},[visits]);
+  useEffect(()=>{bridge?.downloads().then(setDownloads);return bridge?.onDownload((d:any)=>setDownloads(prev=>[d,...prev.filter(x=>x.id!==d.id)]))},[]);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
+  useEffect(()=>{if(/^https?:/i.test(activeTab.url)&&!activeTab.isLoading)setVisits(prev=>[{url:activeTab.url,title:activeTab.title,time:Date.now()},...prev.filter(x=>x.url!==activeTab.url)].slice(0,2000))},[activeTab.url,activeTab.title,activeTab.isLoading]);
   const themeDef = THEMES[settings.theme];
 
   const fetchPageMetadata = useCallback((_id: string, url: string) => setLastWebUrl(url), []);
@@ -357,7 +364,7 @@ export default function App() {
       {/* Main NetCom Browser Window */}
       <main
         style={windowInlineOpacityStyle}
-        className={`relative z-10 w-full h-full flex flex-col overflow-hidden transition-all duration-200 ${
+        className={`${isCyber?'nc-future':''} relative z-10 w-full h-full flex flex-col overflow-hidden transition-all duration-200 ${
           isCyber
             ? 'nc-cyber-glass rounded-none border border-cyan-400/45 shadow-[0_0_50px_rgba(0,240,255,0.14)]'
             : isAero
@@ -410,6 +417,7 @@ export default function App() {
           onOpenInternal={handleNavigateActive}
         />
 
+        <div className="nc-manager-links" style={{color:isCyber?'#67e8f9':'#334155',background:isCyber?'#080e15':'#e5e7eb'}}><button onClick={()=>handleNavigateActive('netcom://history')}>History</button><button onClick={()=>handleNavigateActive('netcom://downloads')}>Downloads</button></div>
         {/* Optional Bookmarks Bar */}
         {settings.showBookmarksBar && !isMinimal && (
           <BookmarksBar
@@ -423,7 +431,9 @@ export default function App() {
         {/* Active Viewport Content */}
         <div className="flex-1 min-h-0 overflow-hidden relative">
           {tabs.map(tab => <NativePage key={tab.id} tab={tab} visible={tab.id===activeTab.id && /^https?:/i.test(tab.url)} onUpdate={(patch, navigated) => setTabs(prev => prev.map(t => { if(t.id!==tab.id || !/^https?:/i.test(t.url)) return t; if(navigated && patch.url && patch.url!==t.url) { const history=[...t.history.slice(0,t.historyIndex+1),patch.url]; return {...t,...patch,history,historyIndex:history.length-1}; } return {...t,...patch}; }))}/>)}
-          {activeTab.url.startsWith('netcom://') && <WebViewport
+          {activeTab.url==='netcom://history'&&<section className="nc-manager nc-enter"><h1>Browsing history</h1><input placeholder="Search history" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}/><button onClick={()=>{if(confirm('Clear browsing history?'))setVisits([])}}>Clear history</button>{visits.filter(v=>(v.title+' '+v.url).toLowerCase().includes(historyQuery.toLowerCase())).map(v=><div className="nc-manager-row" key={v.url}><button onClick={()=>handleNavigateActive(v.url)}>{v.title}<small>{v.url}</small></button><span>{new Date(v.time).toLocaleString()}</span><button onClick={()=>setVisits(p=>p.filter(x=>x.url!==v.url))}>Remove</button></div>)}</section>}
+          {activeTab.url==='netcom://downloads'&&<section className="nc-manager nc-enter"><h1>Downloads</h1>{!downloads.length&&<p>No downloads this session.</p>}{downloads.map(d=><div className="nc-manager-row" key={d.id}><div>{d.name}<small>{d.state} · {Math.round(d.received/1024)} KB</small>{d.total>0&&<progress value={d.received} max={d.total}/>}</div>{d.state==='progressing'&&<button onClick={()=>bridge?.downloadAction(d.id,'cancel')}>Cancel</button>}{d.state==='completed'&&<button onClick={()=>bridge?.downloadAction(d.id,'show')}>Show in folder</button>}</div>)}</section>}
+          {activeTab.url.startsWith('netcom://') && !['netcom://history','netcom://downloads'].includes(activeTab.url) && <div key={activeTab.id+activeTab.url} className="nc-enter h-full"><WebViewport
             activeTab={activeTab}
             settings={settings}
             bookmarks={bookmarks}
@@ -460,7 +470,7 @@ export default function App() {
             onDeleteBookmark={(id) =>
               setBookmarks((prev) => prev.filter((b) => b.id !== id))
             }
-          />}
+          /></div>}
         </div>
 
         {/* Mobile Tabs Overview Drawer */}
