@@ -4,7 +4,7 @@ export function NativePage({tab,visible,onUpdate}:{tab:BrowserTab;visible:boolea
  const host=useRef<HTMLDivElement>(null),view=useRef<any>(null),latest=useRef(onUpdate),key=useRef(0),current=useRef('');
  latest.current=onUpdate;
  useEffect(()=>()=>{view.current?.remove();view.current=null},[]);
- useEffect(()=>{if(!/^https?:/i.test(tab.url))return;let v=view.current;
+ useEffect(()=>{if(!/^https?:/i.test(tab.url)){view.current?.blur();view.current?.remove();view.current=null;current.current='';return;}let v=view.current;
  if(!v){v=document.createElement('webview');view.current=v;v.setAttribute('partition','persist:netcom-web');v.style.cssText='display:flex;width:100%;height:100%;position:absolute;inset:0';
  v.addEventListener('did-start-loading',()=>latest.current({isLoading:true,error:null}));
  v.addEventListener('did-stop-loading',()=>latest.current({isLoading:false}));
@@ -14,5 +14,6 @@ export function NativePage({tab,visible,onUpdate}:{tab:BrowserTab;visible:boolea
  key.current=tab.lastReloadKey;v.src=tab.url;host.current?.append(v);return}
  if(key.current!==tab.lastReloadKey){key.current=tab.lastReloadKey;try{if(current.current===tab.url)v.reload();else v.loadURL(tab.url).catch(()=>{})}catch{v.src=tab.url}}
  },[tab.url,tab.lastReloadKey]);
+ useEffect(()=>{if(!visible)view.current?.blur()},[visible]);
  return <div className={visible?'nc-enter':''} ref={host} style={{position:'absolute',inset:0,display:visible?'flex':'none',background:'white'}}/>;
 }
