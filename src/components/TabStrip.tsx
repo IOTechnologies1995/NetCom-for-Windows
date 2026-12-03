@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Maximize2, Minimize2, Minus, Plus, Shield, X } from 'lucide-react';
+import { Globe, Volume2, Maximize2, Minimize2, Minus, Plus, Shield, X } from 'lucide-react';
 import { ASSETS } from '../data/themes';
 import type { BrowserTab, ThemeId } from '../types/browser';
 
@@ -88,6 +88,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
               >
                 <Globe className="w-3 h-3 shrink-0 text-[#000080]" />
                 <span className="truncate flex-1">{tab.title}</span>
+                {tab.audible&&<Volume2 size={14} aria-label="Audio playing"/>}
                 {tabs.length > 1 && (
                   <button
                     type="button"
@@ -199,7 +200,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
                   <Globe
                     className={`w-3.5 h-3.5 shrink-0 ${
                       tab.isLoading
-                        ? 'animate-spin text-cyan-400'
+                        ? 'text-cyan-400'
                         : isCyber
                         ? 'text-zinc-400'
                         : 'text-neutral-500'
@@ -207,6 +208,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
                   />
                 )}
                 <span className="truncate flex-1">{tab.title || 'New Tab'}</span>
+                {tab.audible&&<Volume2 size={14} aria-label="Audio playing"/>}
                 {tabs.length > 1 && (
                   <button
                     type="button"
