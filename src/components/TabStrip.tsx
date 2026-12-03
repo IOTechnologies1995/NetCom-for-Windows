@@ -3,6 +3,7 @@ import { Globe, Maximize2, Minimize2, Minus, Plus, Shield, X } from 'lucide-reac
 import { ASSETS } from '../data/themes';
 import type { BrowserTab, ThemeId } from '../types/browser';
 
+function WindowControls(){const bridge=(window as any).netcom;return <div className="nc-window-controls"><button title="Minimize" aria-label="Minimize" onClick={()=>bridge?.windowAction('min')}><Minus size={16}/></button><button title="Maximize or restore" aria-label="Maximize or restore" onClick={()=>bridge?.windowAction('max')}><Maximize2 size={15}/></button><button title="Close" aria-label="Close window" onClick={()=>bridge?.windowAction('close')}><X size={18}/></button></div>}
 interface TabStripProps {
   theme: ThemeId;
   tabs: BrowserTab[];
@@ -50,6 +51,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
               NetCom Navigator — [{activeTab?.title || 'Start Page'}]
             </span>
           </div>
+          <WindowControls/>
         </div>
 
         {/* Classic Netscape Menu Bar */}
@@ -245,8 +247,7 @@ export const TabStrip: React.FC<TabStripProps> = ({
             <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
-      </div>
-
+      </div><div className="nc-drag-space"/><WindowControls/>
     </div>
   );
 };
