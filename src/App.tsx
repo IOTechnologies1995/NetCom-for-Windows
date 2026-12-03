@@ -1,3 +1,4 @@
+import { VaultPanel } from './components/VaultPanel';
 import { NativePage } from './components/NativePage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Globe, Plus, X } from 'lucide-react';
@@ -52,6 +53,7 @@ function loadStoredArray<T>(key: string, fallback: T[]): T[] {
 }
 
 function getInternalTitle(url: string): string {
+  if(url==='netcom://passwords')return 'Passwords';
   if(url==='netcom://history')return 'History';if(url==='netcom://downloads')return 'Downloads';
   if (url === 'netcom://home' || url === 'netcom://newtab') return 'New Tab';
   if (url === 'netcom://adblocker') return 'AdBlocker Shield';
@@ -69,7 +71,7 @@ function getInternalTitle(url: string): string {
 function normalizeOmniboxInput(rawInput: string): string {
   const input = rawInput.trim();
   if (!input) return 'netcom://home';
-  if (input.startsWith('netcom://')) return ['netcom://home','netcom://newtab','netcom://settings','netcom://bookmarks','netcom://adblocker','netcom://history','netcom://downloads'].includes(input) ? input : 'netcom://home';
+  if (input.startsWith('netcom://')) return ['netcom://home','netcom://newtab','netcom://settings','netcom://bookmarks','netcom://adblocker','netcom://history','netcom://downloads','netcom://passwords'].includes(input) ? input : 'netcom://home';
   if (/^https?:\/\//i.test(input)) return input;
   // Detect domain-like inputs (no spaces and has a dot TLD)
   if (!/\s/.test(input) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(input)) {
@@ -417,7 +419,7 @@ export default function App() {
           onOpenInternal={handleNavigateActive}
         />
 
-        <div className="nc-manager-links" style={{color:isCyber?'#67e8f9':'#334155',background:isCyber?'#080e15':'#e5e7eb'}}><button onClick={()=>handleNavigateActive('netcom://history')}>History</button><button onClick={()=>handleNavigateActive('netcom://downloads')}>Downloads</button></div>
+        <div className="nc-manager-links" style={{color:isCyber?'#67e8f9':'#334155',background:isCyber?'#080e15':'#e5e7eb'}}><button onClick={()=>handleNavigateActive('netcom://passwords')}>Passwords</button>{activeTab.url.startsWith('https://')&&<button onClick={async()=>{const result=await bridge?.vaultList();const entries=(result?.entries||[]).filter((r:any)=>r.site===new URL(activeTab.url).origin);if(!entries.length){alert('No saved credentials for this website. Add them in Passwords.');return}const choice=entries.length===1?0:Number(prompt(entries.map((r:any,i:number)=>i+': '+r.username).join('\n'),'0'));if(!Number.isInteger(choice)||!entries[choice])return;const guest=Array.from(document.querySelectorAll('webview')).find(v=>v.parentElement?.style.display==='flex') as any;if(!guest)return;const response=await bridge.vaultFill(entries[choice].id,guest.getWebContentsId());if(response?.error)alert(response.error)}}>Fill login</button><label style={{cursor:'pointer'}}>Import bookmarks<input hidden type="file" accept=".html,.htm" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f||f.size>10000000)return;const doc=new DOMParser().parseFromString(await f.text(),'text/html');const items=Array.from(doc.querySelectorAll('a[href]')).flatMap(a=>{try{const u=new URL(a.getAttribute('href')||'');if(!['https:','http:'].includes(u.protocol))return [];return [{id:crypto.randomUUID(),url:u.href,title:a.textContent||u.href,folder:'Imported',createdAt:Date.now()}]}catch{return []}});setBookmarks(prev=>{const seen=new Set(prev.map(b=>b.url));return [...prev,...items.filter(b=>{if(seen.has(b.url))return false;seen.add(b.url);return true})]})}}/></label><button onClick={()=>handleNavigateActive('netcom://history')}>History</button><button onClick={()=>handleNavigateActive('netcom://downloads')}>Downloads</button></div>
         {/* Optional Bookmarks Bar */}
         {settings.showBookmarksBar && !isMinimal && (
           <BookmarksBar
@@ -431,9 +433,10 @@ export default function App() {
         {/* Active Viewport Content */}
         <div className="flex-1 min-h-0 overflow-hidden relative">
           {tabs.map(tab => <NativePage key={tab.id} tab={tab} visible={tab.id===activeTab.id && /^https?:/i.test(tab.url)} onUpdate={(patch, navigated) => setTabs(prev => prev.map(t => { if(t.id!==tab.id || !/^https?:/i.test(t.url)) return t; if(navigated && patch.url && patch.url!==t.url) { const history=[...t.history.slice(0,t.historyIndex+1),patch.url]; return {...t,...patch,history,historyIndex:history.length-1}; } return {...t,...patch}; }))}/>)}
+          {activeTab.url==='netcom://passwords'&&<VaultPanel/>}
           {activeTab.url==='netcom://history'&&<section className="nc-manager nc-enter"><h1>Browsing history</h1><input placeholder="Search history" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}/><button onClick={()=>{if(confirm('Clear browsing history?'))setVisits([])}}>Clear history</button>{visits.filter(v=>(v.title+' '+v.url).toLowerCase().includes(historyQuery.toLowerCase())).map(v=><div className="nc-manager-row" key={v.url}><button onClick={()=>handleNavigateActive(v.url)}>{v.title}<small>{v.url}</small></button><span>{new Date(v.time).toLocaleString()}</span><button onClick={()=>setVisits(p=>p.filter(x=>x.url!==v.url))}>Remove</button></div>)}</section>}
           {activeTab.url==='netcom://downloads'&&<section className="nc-manager nc-enter"><h1>Downloads</h1>{!downloads.length&&<p>No downloads this session.</p>}{downloads.map(d=><div className="nc-manager-row" key={d.id}><div>{d.name}<small>{d.state} · {Math.round(d.received/1024)} KB</small>{d.total>0&&<progress value={d.received} max={d.total}/>}</div>{d.state==='progressing'&&<button onClick={()=>bridge?.downloadAction(d.id,'cancel')}>Cancel</button>}{d.state==='completed'&&<button onClick={()=>bridge?.downloadAction(d.id,'show')}>Show in folder</button>}</div>)}</section>}
-          {activeTab.url.startsWith('netcom://') && !['netcom://history','netcom://downloads'].includes(activeTab.url) && <div key={activeTab.id+activeTab.url} className="nc-enter h-full"><WebViewport
+          {activeTab.url.startsWith('netcom://') && !['netcom://history','netcom://downloads','netcom://passwords'].includes(activeTab.url) && <div key={activeTab.id+activeTab.url} className="nc-enter h-full"><WebViewport
             activeTab={activeTab}
             settings={settings}
             bookmarks={bookmarks}
