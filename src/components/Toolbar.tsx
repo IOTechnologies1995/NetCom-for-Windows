@@ -167,7 +167,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           aria-label="Reload page"
           className={navBtnClass(false)}
         >
-          <RotateCw className={`w-3.5 h-3.5 ${activeTab.isLoading ? 'animate-spin' : ''}`} />
+          <RotateCw className={`w-3.5 h-3.5 ${''}`} />
           {isClassic && <span className="hidden lg:inline">Reload</span>}
         </button>
         <button
@@ -361,7 +361,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             title="NetCom Navigator Engine"
             className="hidden sm:flex w-8 h-8 bg-[#000040] border-2 border-[#808080] items-center justify-center text-cyan-300 shrink-0 ml-1"
           >
-            <Compass className={`w-5 h-5 ${activeTab.isLoading ? 'animate-spin' : ''}`} />
+            <Compass className={`w-5 h-5 ${''}`} />
           </div>
         )}
       </div>
